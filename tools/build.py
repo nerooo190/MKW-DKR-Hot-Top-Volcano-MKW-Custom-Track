@@ -22,6 +22,7 @@ def dedupe(parts,uv=True):
 MATS=[dict(name='ground',tex='ground'),dict(name='ledge',tex='ledge'),dict(name='cave',tex='cave'),dict(name='canyon',tex='canyon'),dict(name='block',tex='block'),
  dict(name='lava',tex='lava'),dict(name='crust',tex='crust',wrap=(1,0)),dict(name='lavafall',tex='lavafall'),dict(name='banner',tex='banner',wrap=(0,0)),
  dict(name='plain',tex='plain',minf=1),dict(name='zipper',tex='zipper'),dict(name='jump',tex='jump'),dict(name='ring',tex='ring',alpha='cut',wrap=(0,0)),dict(name='sign',tex='sign',alpha='cut',wrap=(0,0)),
+ dict(name='edge',tex='edge'),dict(name='shadow',tex='shadow',alpha='blend',wrap=(0,0),minf=1),
  dict(name='plume',tex='plume',alpha='blend',wrap=(0,0),minf=1)]
 mi={m['name']:i for i,m in enumerate(MATS)}; objs=[]
 for (m,b),parts in M.m.items():
@@ -29,8 +30,8 @@ for (m,b),parts in M.m.items():
 objs.sort(key=lambda o:(o['mat'],o['bone']))
 tpl=Template(rd(f'{REF}/course_model.brres'),'mesa')
 def tex(n,fmt='CMPR',mips=4): return (n,tex0(n,np.asarray(Image.open(f'{TEX}/{n}.png').convert('RGBA')),fmt,mips),32)
-texs=[tex(m['tex'],'RGB5A3' if m['tex']=='plume' else 'CMPR',1 if m.get('minf')==1 else 4) for m in MATS]
-srt=srt0('course',480,dict(lava=(1,2),lavafall=(0,-7),zipper=(0,8),jump=(0,8)))
+texs=[tex(m['tex'],dict(plume='RGB5A3',shadow='IA8').get(m['tex'],'CMPR'),1 if m.get('minf')==1 else 4) for m in MATS]
+srt=srt0('course',480,dict(lava=(1,2),lavafall=(0,-7),zipper=(0,8),jump=(0,8),edge=(4,0)))
 chr_=chr0('course',NF,ANIM)
 b=build_brres([('3DModels(NW4R)',[('course',mdl0('course',BONES,MATS,objs,tpl),32)]),('Textures(NW4R)',texs),('AnmTexSrt(NW4R)',[('course',srt,32)]),('AnmChr(NW4R)',[('course',chr_,32)])])
 open(f'{ARC}/course_model.brres','wb').write(b)

@@ -136,3 +136,8 @@ core=np.clip(1-r*1.4,0,1)
 rgb=np.stack([np.full_like(al,255),np.clip(150+110*core,0,255),20+150*core],-1)
 save('plume',Image.fromarray(np.dstack([rgb,al*235]).astype('uint8'),'RGBA'))
 save('plain',np.full((16,16,3),255.0))
+# --- Schatten: weicher runder Verlauf (Deckkraft), Leuchtkante der Sprungrampe ------
+y,x=np.mgrid[0:64,0:64]; r=np.clip(np.hypot(x-31.5,y-31.5)/30.5,0,1); k=1-r*r*(3-2*r)
+save('shadow',Image.fromarray(np.dstack([np.full((64,64,3),255.),k*205]).astype('uint8'),'RGBA'))
+y,x=np.mgrid[0:256,0:256]; k=((x+y)%256<128)[...,None]; a=np.where(k,(255,232,60),(18,44,150)).astype('uint8')
+save('edge',Image.fromarray(a).resize((64,64),Image.LANCZOS))

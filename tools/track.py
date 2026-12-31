@@ -30,6 +30,9 @@ class Line:
         q=np.mod(q,s.L); return np.stack([np.interp(q,s.g,s.xy[:,i]) for i in (0,1)],-1)
     def tan(s,q):
         q=np.mod(q,s.L); t=np.stack([np.interp(q,s.g,s.t[:,i]) for i in (0,1)],-1); return t/np.linalg.norm(t,axis=-1,keepdims=True)
+    def near(s,p):
+        """Bogenlaenge des naechsten Mittellinienpunkts zu Weltpunkt p"""
+        return float(s.g[np.argmin(((s.xy-np.asarray(p)[[0,2]])**2).sum(1))])
     def pt(s,q,v):
         """v>0 = links der Fahrtrichtung"""
         q=np.asarray(q,float); v=np.asarray(v,float); t=s.tan(q); return s.at(q)+np.stack([t[...,1],-t[...,0]],-1)*v[...,None]
@@ -152,6 +155,11 @@ def shade(P,tint,amb,up=0.0,top=None):
     glow=np.clip(g*1.15,0,1)[:,None]*np.array([.62,.50,.22])
     return np.clip(l+glow,0,1).reshape(P.shape)
 
+SHC=(.10,.03,.02)   # Schattenfarbe (wird mit dem Verlauf der Textur 'shadow' ueberlagert)
+def shadow(P,r,lift=14):
+    """Schattengitter: P (a,b,3) auf Fahrbahnhoehe, r (a,b) 0 = dunkelster Punkt, 1 = ausgelaufen"""
+    r=np.clip(np.broadcast_to(np.asarray(r,float),P.shape[:2]),0,1); M.grid('shadow',P+np.array([0,lift,0]),np.stack([.5+.477*r,np.full(r.shape,.5)],-1),np.full(P.shape,1.)*np.array(SHC))
+
 def stations(a,b,extra=()):
     n=max(2,int(round((b-a)/STEP))+1); q=np.linspace(a,b,n)
     e=[x+L*k for x in extra for k in (0,1) if a+30<x+L*k<b-30]; q=np.unique(np.r_[q,e])
@@ -228,6 +236,13 @@ for si,s in enumerate(SECS):
             inn=e-sg*np.minimum(260,(hi-lo)*.3); A=P3(q,e,hy); B=P3(q,inn,ly+4); G=np.stack([A,B],1); u=q/1500
             UV=np.stack([np.stack([u,np.zeros(n)],-1),np.stack([u,np.full(n,1.0)],-1)],1); KG=np.stack([P3(q,e,hy-60),P3(q,inn,ly+45)],1)
             for i0,i1 in runs(on): M.grid('crust',G[i0:i1],UV[i0:i1],np.stack([np.full((i1-i0,3),.80),np.ones((i1-i0,3))],1)); K.grid(FALL,KG[i0:i1],up=(0,1,0))
+    # --- weicher Schatten am Fuss der Felswaende (nicht ueber Lava)
+    for side,w in((1,wl),(-1,wr)):
+        W=np.full(n,1150.)
+        for hi,lo in chans: W=np.where(hi-lo>50,np.minimum(W,(wl-hi if side>0 else lo+wr)-90),W)
+        ok=W>150; W=np.clip(W,0,1150); r0=.40 if s['kind']=='cave' else .22
+        P=P3(np.repeat(q[:,None],3,1),np.stack([w+20,w-W*.5,w-W],1)*side,hy[:,None])
+        for i0,i1 in runs(ok): shadow(P[i0:i1],[[r0,(1+r0)/2,1]])
     # --- Waende
     ring={}
     for side in(1,-1):
@@ -283,6 +298,9 @@ for I in ISL:
     P=np.stack(rows); P[:,-1]=P[:,0]; per=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[0],axis=0),axis=1))]; per=per/per[-1]*max(1,round(per[-1]/T2)); hh=np.array([h for h,_ in I['prof']])*I['h']/T2
     UV=np.stack([np.tile(per,(len(P),1)),-np.tile(hh[:,None],(1,len(per)))],-1); C=shade(P,I['tint'],.70 if I['mat']=='canyon' else .60)
     M.grid(I['mat'],P,UV,C)
+    # Schatten rund um den Fuss
+    lo_=I.get('lon',.7)*min(1,1500/I['a']); k0=I['prof'][0][1]-1; ax=I['a']*(1+k0*lo_),I['b']*(1+k0); w=1500 if I['cap'] else 520; f=np.array([-70.,w*.5,w])
+    qs=I['s']+(cs*r)[:,None]*(ax[0]+f); shadow(P3(qs,I['v']+(sn*r)[:,None]*(ax[1]+f),height(qs)),[[.08,.54,1]])
     if I['cap']: 
         c=P[-1].mean(0)+np.array([0,150,0]); m=len(th)-1; M.tri(I['mat'],np.stack([P[-1][:-1],P[-1][1:],np.repeat(c[None],m,0)],1),np.stack([uvf(P[-1][:-1]),uvf(P[-1][1:]),np.repeat(uvf(c)[None],m,0)],1),.8)
     base=P[0]*1.0; w=np.stack([base-np.array([0,150,0]),base+np.array([0,3200,0])])

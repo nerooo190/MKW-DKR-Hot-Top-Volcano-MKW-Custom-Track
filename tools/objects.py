@@ -1,7 +1,10 @@
 """Aufbauten: goldene Tore, Banner, Schilder, Zipper, Rampen, Lavasaeulen, Fontaenen, Dino, Pterodactylen."""
 import math
 import numpy as np
+from scipy.spatial import ConvexHull
 from track import *
+SOFT=0x800c   # 'weiche' Wand, wie sie auch Nintendo-Strecken nutzen
+POSTS=[]
 BONES=[('course',-1,(0,0,0))]; ANIM={}
 def bone(n,p,t): BONES.append((n,p,tuple(float(x) for x in t))); return len(BONES)-1
 NF=240
@@ -61,7 +64,8 @@ def strip(mat,q,v,hw,ln,rise=0,flag=ZIP,reps=1,rows=3,wrap=1):
             G=np.stack([P[:,j],gr[:,j]],1); M.grid('cave',G,G[...,[0,1]]/T2,np.full((rows,2,3),.55)); K.grid(WALL,G); K.grid(WALL,G[::-1])
         G=np.stack([P[-1],gr[-1]]); M.grid('cave',G,G[...,[0,1]]/T2,np.full((2,2,3),.45))
 ZIPS=[(('gate',5),7.6),(('gate',5),-7.6),(('up0',1),0),(('r1',2),10.6),(('r1',6),-10.4),(('r6',4),10.2),(('r6',4),-11),('cany',0),(('f1',-6),-7.5),(('f4',9),5),('cave2',0)]
-for r,v in ZIPS: strip('zipper',S(r),v*SCALE,520,1250)
+RINGS=[(r,v) for r,v in ZIPS if r in(('r1',2),('r1',6),('f1',-6),('f4',9),('r6',4))]
+for r,v in ZIPS: strip('zipper',S(r),v*SCALE,800 if (r,v) in RINGS else 520,1250)   # unter Ringen so breit wie der Ring
 strip('jump',S(('r2',5.6)),0,1500,1050,rise=250,flag=RAMP,wrap=3)
 strip('jump',S(('crest',2.0)),0,2250,900,rise=0,flag=HOP,wrap=4)
 
@@ -69,8 +73,7 @@ strip('jump',S(('crest',2.0)),0,2250,900,rise=0,flag=HOP,wrap=4)
 def ring(r,v,R=900,y=760):
     o,f,l=frame(S(r)); c=o+l*v*SCALE+UP*y+f*560; a=c-l*R*-1; q=[c+l*R+UP*R,c-l*R+UP*R,c-l*R-UP*R,c+l*R-UP*R]
     M.quads('ring',*[x[None] for x in q],*[np.array([u]) for u in((0,0),(1,0),(1,1),(0,1.))],*[np.ones((1,3))]*4)
-for r,v in ZIPS: 
-    if r in(('r1',2),('r1',6),('f1',-6),('f4',9),('r6',4)): ring(r,v)
+for r,v in RINGS: ring(r,v)
 
 # ---------------------------------------------------------------- Pfeilschilder
 def sign(c,rt,w,h):
@@ -79,7 +82,17 @@ I=ISL[0]; o,f,l=frame(S(('t1',-2))); c=P3(np.array(I['s']-1500),np.array(I['v']+
 for r,vv in((('room',2),-12.2),(('r5',4),-15),(('r6',6),-15),(('dino',-9),-9.6)):
     o,f,l=frame(S(r)); sign(o+l*vv*SCALE+UP*820,(-l-f*.35)/1.06,620,310)
     for k in(-1,1): 
-        b=o+l*vv*SCALE+(-l-f*.35)*k*180-UP*20; prism('plain',[b-l*30,b+l*30,b+l*30+f*60,b-l*30+f*60],UP*640,(.45,.24,.10))
+        b=o+l*vv*SCALE+(-l-f*.35)*k*180-UP*20; POSTS.append(b); prism('plain',[b-l*30,b+l*30,b+l*30+f*60,b-l*30+f*60],UP*640,(.45,.24,.10))
+
+# Signale an der Sprungrampe: leuchtende Absprungkante, Seitenstreifen, Leitstreifen davor, Pfeile nach oben
+qr=S(('r2',5.6)); RH=lambda s:height(s)+12+250*np.clip((s-qr)/1050,0,1)
+def stripe(s0,s1,v0,v1,lift,k):
+    s=np.linspace(s0,s1,max(2,int((s1-s0)/350)+1)); n=len(s); P=P3(np.repeat(s[:,None],2,1),np.repeat(np.array([[v0,v1]],float),n,0),(RH(s)+lift)[:,None]); a=(s-s0)/k; b=(np.array([v0,v1])-v0)/k; M.grid('edge',P,np.stack([a[:,None]+0*b,b+0*a[:,None]],-1),np.ones((n,2,3)))
+stripe(qr+830,qr+1050,1500,-1500,6,300)
+for sg in(1,-1):
+    a,b=sorted((sg*1500,sg*1370),reverse=True); stripe(qr,qr+830,a,b,6,300); stripe(qr-1100,qr,a,b,3,300)
+    o,f,l=frame(S(('r2',7.5))); c=o+l*sg*1860+UP*1000; w,h=230,460; q=[c+l*w+UP*h,c-l*w+UP*h,c-l*w-UP*h,c+l*w-UP*h]
+    M.quads('sign',*[x[None] for x in q],*[np.array([u]) for u in((0,1),(0,0),(1,0),(1,1.))],*[np.ones((1,3))]*4); b=o+l*sg*1860-UP*20; prism('plain',[b+l*30,b-l*30,b-l*30+f*60,b+l*30+f*60],UP*640,(.45,.24,.10)); POSTS.append(b)
 
 # ---------------------------------------------------------------- Lavasaeulen (Decke -> Lava)
 def column(q,v,R=300,top=None):
@@ -143,7 +156,22 @@ tube([N(0,-230,-60),N(0,60,160),N(0,380,290),N(0,720,370),N(0,1000,420)],[(330,3
 tube([N(0,1010,190),N(0,1110,300),N(0,1130,470),N(0,1060,690),N(0,990,900),N(0,960,1010)],[(90,90),(235,225),(265,235),(235,185),(200,140),(110,80)],col=GR,bn=b,n=11,amb=.62)
 for x in(-1,1): eye(N(x*150,1290,560),105,(Fd*.86+Sd*x*.40+UP*.18)/.97,b); tube([N(x*75,1065,960),N(x*78,1075,1010)],[30,16],col=(.05,.25,.10),bn=b,n=5); tube([N(x*70,1400,560),N(x*225,1330,560)],[34,26],col=(.10,.55,.24),bn=b,n=5)
 kk=np.linspace(0,NF,17); ANIM['DinoNeck']=dict(r=([(k,5*math.sin(2*math.pi*k/NF)*Sd[0]) for k in kk],[(k,16*math.sin(2*math.pi*k/NF)) for k in kk],[(k,5*math.sin(2*math.pi*k/NF)*Sd[2]) for k in kk]),t=tuple(nk))
-th=np.linspace(0,2*np.pi,9); wl=np.stack([W(0,0,0)+np.array([math.cos(t)*800,-150,math.sin(t)*800]) for t in th]); w2=np.stack([wl,wl+UP*2500]); T=np.concatenate([np.stack([w2[0,:-1],w2[1,1:],w2[0,1:]],1),np.stack([w2[0,:-1],w2[1,:-1],w2[1,1:]],1)]); nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); fl=(nn*(T.mean(1)-W(0,800,0))).sum(1)<0; T[fl]=T[fl][:,[0,2,1]]; K.tri(WALL,T)
+# Kollision: runde Tropfenform um Beine, Rumpf und Schwanz (konvex, daran gleitet man ab), "weiche" Wand
+th=np.linspace(0,2*np.pi,32,endpoint=False); pk=np.concatenate([np.stack([x+R*np.cos(th),z+R*np.sin(th)],1) for x,z,R in((445,385,275),(-445,385,275),(445,-310,275),(-445,-310,275),(230,-1560,190),(400,-1960,110))]); hu=pk[ConvexHull(pk).vertices]; hu=np.vstack([hu,hu[:1]])
+wl=np.stack([W(x,-120,z) for x,z in hu]); wl[:,1]=height(q)-150; w2=np.stack([wl,wl+UP*3000]); T=np.concatenate([np.stack([w2[0,:-1],w2[1,1:],w2[0,1:]],1),np.stack([w2[0,:-1],w2[1,:-1],w2[1,1:]],1)])
+nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ct=wl[:-1].mean(0); fl=(nn[:,[0,2]]*(T.mean(1)-ct)[:,[0,2]]).sum(1)<0; T[fl]=T[fl][:,[0,2,1]]; K.tri(SOFT,T)
+# Schatten unter dem Dino
+def blob(c,ex,ez,hx,hz,r0=0.,lift=16):
+    """runder Schattenfleck um Weltpunkt c; ex/ez = Achsen (waagerecht), hx/hz = Halbmesser; Hoehe folgt der Fahrbahn bei q0"""
+    t=np.linspace(0,2*np.pi,17); rr=np.array([0,.35,.7,1.]); X=c+(np.cos(t)[:,None]*rr)[...,None]*np.asarray(ex)*hx+(np.sin(t)[:,None]*rr)[...,None]*np.asarray(ez)*hz
+    s0=LINE.near(c); d=X-P3(np.array(s0),np.array(0.),0); X[...,1]=height(s0+d@frame(s0)[1]); shadow(X,(r0+(1-r0)*rr)[None],lift)
+for x,z,hx,hz,r0 in((0,-60,1500,1950,.0),(230,-1650,520,1150,.2),(430,350,520,520,.25),(-430,350,520,520,.25),(430,-330,520,520,.25),(-430,-330,520,520,.25)): blob(W(x,0,z),Sd,Fd,hx,hz,r0)
+# Schatten unter Ringen und Schilderpfosten
+for r,v in RINGS: o,f,l=frame(S(r)); blob(o+l*v*SCALE+f*560,l,f,1150,480,0,24)
+for c in POSTS: blob(c,(1,0,0),(0,0,1),420,420,0)
+# Schatten unter den Steintoren: quer ueber die Fahrbahn
+for q0,w in((S('gate')-50,2950),(S(('arch',-1))-50,2400)):
+    dq=np.linspace(-950,950,9); vv=np.linspace(-w,w,5); shadow(P3(np.repeat(q0+dq[:,None],5,1),np.repeat(vv[None],9,0),height(q0+dq)[:,None]),np.abs(dq)[:,None]/950*np.ones((1,5)),18)
 # --- Pterodactylen (violett), kreisend
 PU,PU2=(.52,.12,.62),(.78,.36,.82)
 def ptero(i,r,v,h,R,dirn,ph,flap):

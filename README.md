@@ -11,11 +11,11 @@
 | Datei | Zweck |
 |---|---|
 | `senior_course.szs` | die Strecke für den Slot Daisy Circuit |
-| `DKR_Hot_Top_Volcano_v1.0_old_senior_course.szs` | dieselbe Datei, nur umbenannt |
+| `DKR_Hot_Top_Volcano_v1.1_old_senior_course.szs` | dieselbe Datei, nur umbenannt |
 | `musik/n_Daisy32_n.brstm`, `n_Daisy32_f.brstm` | Musik (normal / letzte Runde, 10 % schneller), nahtlose Schleife |
 | `riivolution/DKR_Hot_Top_Volcano.xml` | Riivolution-Patch für Strecke und Musik |
-| `DKR_Hot_Top_Volcano_v1.0_Riivolution.zip` | alles fertig für die SD-Karte |
-| `DKR_Hot_Top_Volcano_v1.0_SZS.zip` | beide `.szs` als ZIP, falls der Browser beim Download `.txt` anhängt |
+| `DKR_Hot_Top_Volcano_v1.1_Riivolution.zip` | alles fertig für die SD-Karte |
+| `DKR_Hot_Top_Volcano_v1.1_SZS.zip` | beide `.szs` als ZIP, falls der Browser beim Download `.txt` anhängt |
 | `vorschau/` | acht Vorschaubilder, Übersicht, Video |
 
 ## Einbauen
@@ -24,6 +24,16 @@
 
 **Von Hand (z. B. Dolphin mit extrahiertem Spiel):** `senior_course.szs` nach `Race/Course/` kopieren, dieselbe Datei zusätzlich
 als `senior_course_d.szs` (geteilter Bildschirm), die beiden `.brstm` nach `sound/strm/`. Vorher die Originale sichern.
+
+## Änderungen
+
+**1.1**
+- Sprungrampe: gestreifte Leuchtkante, Leitstreifen davor und zwei Pfeile nach oben
+- Dinosaurier: abgerundete Kollision, die auch den Schwanz einschließt, mit „weicher“ Wand
+- Ringe: Boostfeld so breit wie der Ring (vorher gut halb so breit)
+- weiche Schatten unter Dinosaurier, Toren, Ringen und Schildern sowie an Felsen und Wänden
+
+**1.0** Erste Fassung
 
 ## Wie die Strecke entstanden ist
 
@@ -35,7 +45,7 @@ Enthalten: Kollision, 10 KI-Routengruppen mit drei Gabelungen, 62 Checkpoints, 4
 Animationen (Lava, Fontänen, Boosts, Dinosaurier, Flugsaurier).
 
 **Geprüft:** `wszst CHECK` ohne Warnungen; `tools/validate.py` kontrolliert an der fertigen Datei Boden und Wände entlang aller KI-Routen,
-Itemboxen, Startplätze, Respawns, Checkpoints und simulierte Sprünge. Im Spiel getestet: Die Strecke läuft gut.
+Itemboxen, Startplätze, Respawns, Checkpoints und simulierte Sprünge. Version 1.0 wurde im Spiel getestet und läuft gut; die Änderungen aus 1.1 sind dort noch nicht getestet.
 
 Die Vorschau ist aus der fertigen SZS gerendert, nicht im Spiel aufgenommen. Itemboxen und Karts sind darin nicht zu sehen.
 

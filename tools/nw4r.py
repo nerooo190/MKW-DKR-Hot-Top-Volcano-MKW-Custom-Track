@@ -127,7 +127,10 @@ def rgb5a3(img):
 def rgb565(img):
     h,w=img.shape[:2]; a=img.astype(int); v=(a[...,0]>>3<<11)|(a[...,1]>>2<<5)|(a[...,2]>>3)
     return v.astype('>u2').reshape(h//4,4,w//4,4).transpose(0,2,1,3).tobytes()
-FMT={'CMPR':(14,cmpr),'RGB5A3':(5,rgb5a3),'RGB565':(4,rgb565)}
+def ia8(img):
+    h,w=img.shape[:2]; a=img.astype(int); v=(a[...,3]<<8)|a[...,0]
+    return v.astype('>u2').reshape(h//4,4,w//4,4).transpose(0,2,1,3).tobytes()
+FMT={'IA8':(3,ia8),'CMPR':(14,cmpr),'RGB5A3':(5,rgb5a3),'RGB565':(4,rgb565)}
 def decode_tex(d,o):
     """erste Mipstufe eines TEX0 -> RGBA"""
     w,h,f=struct.unpack_from('>HHI',d,o+0x1c); p=o+u32(d,o+0x10)
@@ -139,6 +142,8 @@ def decode_tex(d,o):
         pal=np.stack([e0,e1,np.where(four,(5*e0+3*e1)/8,(e0+e1)/2),np.where(four,(3*e0+5*e1)/8,(e0+e1)/2*np.array([1,1,1,0]))],1)
         ix=(b['c'][:,None].astype(np.uint32)>>(30-2*np.arange(16,dtype=np.uint32)))&3
         return np.take_along_axis(pal,ix[...,None].astype(int),1).reshape(h//4,w//4,4,4,4).transpose(0,2,1,3,4).reshape(h,w,4).round().astype('uint8')
+    if f==3:
+        v=np.frombuffer(d,'>u2',w*h,p).astype(int).reshape(h//4,w//4,4,4).transpose(0,2,1,3).reshape(h,w); return np.stack([v&255]*3+[v>>8],-1).astype('uint8')
     if f==4:
         v=np.frombuffer(d,'>u2',w*h,p).astype(int).reshape(h//4,w//4,4,4).transpose(0,2,1,3).reshape(h,w)
         return np.stack([(v>>11)*255//31,(v>>5&63)*255//63,(v&31)*255//31,v*0+255],-1).astype('uint8')
