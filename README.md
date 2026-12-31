@@ -15,6 +15,7 @@
 | `musik/n_Daisy32_n.brstm`, `n_Daisy32_f.brstm` | Musik (normal / letzte Runde, 10 % schneller), nahtlose Schleife |
 | `riivolution/DKR_Hot_Top_Volcano.xml` | Riivolution-Patch für Strecke und Musik |
 | `DKR_Hot_Top_Volcano_v1.0_Riivolution.zip` | alles fertig für die SD-Karte |
+| `DKR_Hot_Top_Volcano_v1.0_SZS.zip` | beide `.szs` als ZIP, falls der Browser beim Download `.txt` anhängt |
 | `vorschau/` | acht Vorschaubilder, Übersicht, Video |
 
 ## Einbauen
