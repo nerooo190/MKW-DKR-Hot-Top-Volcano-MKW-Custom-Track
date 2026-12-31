@@ -4,11 +4,14 @@ Das Stueck laeuft auf einem 1,92-s-Taktraster; der Schlussakkord sitzt auf Takt 
 66 Takte (126,72 s), der Ausklang liegt ueber dem Neubeginn."""
 import sys, struct, subprocess, ctypes, os
 import numpy as np
-MP3,OUT,TMP=sys.argv[1:4]; HERE=os.path.dirname(os.path.abspath(__file__)); SR=32000; BS=0x2000; SB=14336
-subprocess.run(['gcc','-O2','-shared','-fPIC','-o',f'{TMP}/dsp.so',f'{HERE}/dsp.c','-lm'],check=True); D=ctypes.CDLL(f'{TMP}/dsp.so')
-def decode(speed):
+HERE=os.path.dirname(os.path.abspath(__file__)); SR=32000; BS=0x2000; SB=14336
+D=None
+def setup(tmp):
+    global D
+    subprocess.run(['gcc','-O2','-shared','-fPIC','-o',f'{tmp}/dsp.so',f'{HERE}/dsp.c','-lm'],check=True); D=ctypes.CDLL(f'{tmp}/dsp.so')
+def decode(mp3,speed):
     af=f'aresample=44100,asetrate={round(44100*speed)},aresample={SR}:filter_size=64'
-    r=subprocess.run(['ffmpeg','-v','error','-i',MP3,'-map','0:a','-af',af,'-ac','2','-f','f32le','-'],capture_output=True,check=True).stdout
+    r=subprocess.run(['ffmpeg','-v','error','-i',mp3,'-map','0:a','-af',af,'-ac','2','-f','f32le','-'],capture_output=True,check=True).stdout
     return np.frombuffer(r,'<f4').reshape(-1,2)*32768.
 def looped(x,period,start):
     n=start+period; y=np.zeros((n,2)); y[:period]=x[:period]; y[period:]=x[:start]; t=x[period:]; y[period:period+len(t)]+=t; return y
@@ -32,6 +35,7 @@ def brstm(y,ls,path):
     data=b'DATA'+struct.pack('>II',len(dat)+0x20,0x18)+b'\0'*20+dat; tot=do+len(data)
     hdr=al(b'RSTM\xfe\xff\1\0'+struct.pack('>IHH6I',tot,0x40,2,0x40,hl,0x40+hl,len(adpc),do,len(data)),0x40)
     open(path,'wb').write(hdr+head(do+0x20)+adpc+data); return n/SR
-PER=int(126.72*SR); os.makedirs(OUT,exist_ok=True)
-for nm,sp in(('n',1.0),('f',1.1)):
-    x=decode(sp); per=round(PER/sp); st=10*SB; y=looped(x,per,st); pk=np.abs(y).max(); y*=min(1,32000/pk); print(nm,'Spitze %.0f'%pk,'%.2f s'%brstm(y,st,f'{OUT}/n_Daisy32_{nm}.brstm'),'Schleife',st,'->',len(y))
+if __name__=='__main__':
+    MP3,OUT,TMP=sys.argv[1:4]; setup(TMP); PER=int(126.72*SR); os.makedirs(OUT,exist_ok=True)
+    for nm,sp in(('n',1.0),('f',1.1)):
+        x=decode(MP3,sp); per=round(PER/sp); st=10*SB; y=looped(x,per,st); pk=np.abs(y).max(); y*=min(1,32000/pk); print(nm,'Spitze %.0f'%pk,'%.2f s'%brstm(y,st,f'{OUT}/n_Daisy32_{nm}.brstm'),'Schleife',st,'->',len(y))
