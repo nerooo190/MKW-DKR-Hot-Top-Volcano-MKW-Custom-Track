@@ -62,25 +62,43 @@ k=rows('KTPT','>6f4x',28)[0]; y=np.radians(k[4]); fw=np.array([np.sin(y),0,np.co
 for i in range(12):
     p=np.array(k[:3])-fw*(i*300)+rt*(((i%4)-1.5)*500); r=ground(p,400)
     if r is None or r[1] not in ROAD: fail('Startplatz',i,r)
-# Checkpoints: alle Routenpunkte liegen in genau einem Abschnitt, Reihenfolge stimmt
-C=np.array(rows('CKPT','>4f4x',20)); nC=len(C); cr=lambda a,b:a[0]*b[1]-a[1]*b[0]
-def cp(p):
-    out=[]
-    for i in range(nC):
-        a,b=C[i],C[(i+1)%nC]; Q=[a[:2],a[2:],b[2:],b[:2]]; s=[cr(Q[(j+1)%4]-Q[j],np.array([p[0],p[2]])-Q[j]) for j in range(4)]
-        if all(x>=0 for x in s) or all(x<=0 for x in s): out.append(i)
-    return out
-for g in G:
-    last=-1
-    for i in range(g[0],g[0]+g[1]):
-        c=cp(E[i])
-        if len(c)!=1: fail('Checkpoint nicht eindeutig',i,c)
-        elif c[0]<last and not(last>nC-6 and c[0]<4): fail('Checkpoint-Reihenfolge',i,last,c)
-        else: last=c[0]
+# Checkpoints: Fahrt entlang aller Gruppenwege (Mitte und seitlich versetzt); der Abschnitt darf nur bleiben oder zum Nachfolger wechseln
+C=np.array(rows('CKPT','>4f4x',20)); nC=len(C); CH=rows('CKPH','>16B',16); cr=lambda a,b:a[...,0]*b[...,1]-a[...,1]*b[...,0]; NXT={}; key=[x[1] for x in rows('CKPT','>16x4b',20)]
+for g in CH:
+    for i in range(g[0],g[0]+g[1]): NXT[i]=[i+1] if i<g[0]+g[1]-1 else [CH[j][0] for j in g[8:14] if j!=255]
+def inside(i,j,p):
+    a,b=C[i],C[j]; Q=np.array([a[:2],a[2:],b[2:],b[:2]]); s=cr(np.roll(Q,-1,0)-Q,p-Q); return (s>=0).all() or (s<=0).all()
+for i in NXT:
+    for j in NXT[i]:   # Viereck darf sich nicht ueberschlagen
+        a,b=C[i],C[j]; Q=np.array([a[:2],a[2:],b[2:],b[:2]]); e=np.roll(Q,-1,0)-Q; z=cr(e,np.roll(e,-1,0))
+        if not((z>=0).all() or (z<=0).all()): fail('Checkpoint-Viereck verdreht',i,j)
+at=lambda p,c:[j for j in dict.fromkeys([c]+NXT[c]+[k for n in NXT[c] for k in NXT[n]]) if any(inside(j,k,p) for k in NXT[j])]
+def drive(gs,off):
+    pts=np.concatenate([E[G[g][0]:G[g][0]+G[g][1],:3] for g in gs]); pts=np.vstack([pts,pts[:1]]); c=next((j for j in NXT for k in NXT[j] if inside(j,k,pts[0][[0,2]])),0); keys=[]; L=0
+    for a,b in zip(pts[:-1],pts[1:]):
+        d=b-a; n=np.linalg.norm(d); L+=n; r=np.array([-d[2],d[0]])/np.hypot(d[0],d[2])
+        for t in np.arange(0,1,100/n):
+            f=at((a+d*t)[[0,2]]+r*off,c)
+            if not f and any(inside(j,c,(a+d*t)[[0,2]]+r*off) for j in NXT if c in NXT[j]): continue   # Knick der versetzten Linie
+            if not f: fail('Checkpoint verloren',gs,off,'nach',c,np.round(a+d*t)); return
+            if c not in f: c=f[0]
+            if key[c]>=0 and(not keys or keys[-1]!=key[c]): keys.append(key[c])
+    want=[k for k in range(max(key)+1)]; 
+    if keys[:1]!=[0]: keys=[0]+keys
+    if keys not in(want,want+[0]): fail('Schluessel-Checkpoints',gs,off,keys)
+    if off==0: print('Weg',gs,'Laenge %.0f, Schluessel'%L,keys)
+def ways(g=0,w=(0,)):
+    for j in G[g][8:14]:
+        if j==0: yield w
+        elif j!=255: yield from ways(j,w+(j,))
+for w in ways():
+    for off in(-1300,0,1300): drive(w,off)
 print('CKPT',nC,'geprueft')
 # Sprungsimulation von allen Rampen (Tempo in Einheiten/Frame, Schwerkraft 1.3)
 for ty,nm in((7,'Rampe'),):
-    k=np.where((F==ty)&(N[:,1]>.5))[0]; q=np.unique(np.round(P[k].reshape(-1,3)),axis=0); top=q[np.argmax(q[:,1])]; q2=q[q[:,1]>top[1]-5]; m=q2.mean(0); lowm=q[q[:,1]<q[:,1].min()+5].mean(0); dr=m-lowm; ln=np.hypot(dr[0],dr[2]); h=dr/ln
+    k=np.where((F==ty)&(N[:,1]>.5))[0]
+    if not len(k): continue
+    q=np.unique(np.round(P[k].reshape(-1,3)),axis=0); top=q[np.argmax(q[:,1])]; q2=q[q[:,1]>top[1]-5]; m=q2.mean(0); lowm=q[q[:,1]<q[:,1].min()+5].mean(0); dr=m-lowm; ln=np.hypot(dr[0],dr[2]); h=dr/ln
     for v in(80,95,110,125):
         for off in(-900,0,900):
             p=m+np.array([h[2],0,-h[0]])*off+np.array([0,20,0]); vy=v*h[1]; fr=0

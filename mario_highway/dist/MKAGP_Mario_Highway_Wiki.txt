@@ -1,0 +1,58 @@
+{{Misc-Info
+|name= {{Extract-Title|{{PAGENAME}}}}
+|creator= XXXX
+|designer= Namco
+|version= v1.0
+|date of release= XXXX-XX-XX
+|editors used= XXXX
+|wbz-id= 
+|download= XXXX
+}}
+
+== Overview ==
+'''MKAGP Mario Highway / Mario Beach''' is a custom track made for the Luigi Circuit slot. It is a remake of '''Mario Highway''' and '''Mario Beach''', the two race tracks of the Mario Cup in ''Mario Kart Arcade GP'', combined into one track with two routes.
+
+The race starts under a red "Mario Kart" arch with balloons and pennants, on a road that climbs up over the sea. At the crest, a large lap board stands where the road splits. To the right is the '''Mario Highway''', a wide elevated curve lined with character billboards, which leads back down towards the volcano. Straight ahead is the '''Mario Beach''': the road slides down to the water, makes a sharp right turn, crosses a wooden bridge between totem poles in the jungle and continues over the sand past beach huts and parasols. It then passes underneath the highway and climbs up to join the other route. Both routes lead through the Mario Tunnel, whose sharp right turn takes the players back to the finish line.
+
+As in the original, the lap board shows the first lap to the right and the second and third lap to the left. Both routes are always open. The highway is shorter, so the beach has boost panels, which are not in the original.
+
+== Media ==
+{{youtube-box||XXXX|v1.0}}
+
+== Version History ==
+{| class="wikitable"
+! Version
+! Date of release
+! Information
+|-
+| v1.0
+| XXXX-XX-XX
+| First release.
+|}
+
+== Distributions ==
+This track is part of the following [[distribution]]s:
+* (none)
+
+== Names in Other Languages ==
+{{Language-Info
+|nl={{no|-}}
+|fr={{no|-}}
+|de={{no|-}}
+|it={{no|-}}
+|ja={{no|-}}
+|ko={{no|-}}
+|pt={{no|-}}
+|ru={{no|-}}
+|es={{no|-}}
+|el={{no|-}}
+|pl={{no|-}}
+|fi={{no|-}}
+|sv={{no|-}}
+|cs={{no|-}}
+|da={{no|-}}
+}}
+
+[[Category:Track/Custom]]
+[[Category:Track/Retro]]
+[[Category:Mario Kart Arcade GP]]

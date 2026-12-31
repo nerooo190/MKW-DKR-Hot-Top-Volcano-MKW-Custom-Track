@@ -2,6 +2,8 @@
 
 „Hot Top Volcano“ aus *Diddy Kong Racing* (N64) als Custom Track für **Mario Kart Wii**, Slot **Daisy Circuit**.
 
+**Zweite Strecke in diesem Repo:** [Mario Highway / Mario Beach](mario_highway/README.md) (Slot Luigis Piste)
+
 ![Übersicht](dist/vorschau/uebersicht.jpg)
 
 ▶ [Animierte Streckenvorschau mit Musik](dist/vorschau/streckenvorschau.mp4) (20 s)

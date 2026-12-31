@@ -1,0 +1,16 @@
+<wiidisc version="1">
+  <id game="RMC"/>
+  <options>
+    <section name="Mario Highway / Mario Beach">
+      <option name="Strecke (Luigis Piste)">
+        <choice name="An"><patch id="mariohighway"/></choice>
+      </option>
+    </section>
+  </options>
+  <patch id="mariohighway">
+    <file disc="/Race/Course/beginner_course.szs" external="/MarioHighway/beginner_course.szs"/>
+    <file disc="/Race/Course/beginner_course_d.szs" external="/MarioHighway/beginner_course.szs"/>
+    <file disc="/sound/strm/n_Circuit32_n.brstm" external="/MarioHighway/n_Circuit32_n.brstm"/>
+    <file disc="/sound/strm/n_Circuit32_f.brstm" external="/MarioHighway/n_Circuit32_f.brstm"/>
+  </patch>
+</wiidisc>
