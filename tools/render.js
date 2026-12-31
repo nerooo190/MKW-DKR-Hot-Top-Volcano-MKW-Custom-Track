@@ -1,0 +1,8 @@
+// node render.js <scene.json> <shots.json> <ausgabeordner> <breite> <hoehe> <faktor> [teil/teile]
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http');
+(async()=>{const[scene,shots,out,w,h,aa,part='0/1']=process.argv.slice(2),[pi,pn]=part.split('/').map(Number); fs.mkdirSync(out,{recursive:true}); const S=JSON.parse(fs.readFileSync(shots));
+ const F={'/':path.join(__dirname,'render.html'),'/three.js':process.env.THREE_JS,'/scene.json':scene}; const srv=http.createServer((q,r)=>{const f=F[q.url]; if(!f){r.writeHead(404);return r.end();} r.writeHead(200,{'content-type':q.url=='/'?'text/html':q.url.endsWith('js')?'text/javascript':'application/json'}); fs.createReadStream(f).pipe(r);}).listen(0); await new Promise(r=>srv.once('listening',r));
+ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p=await b.newPage({viewport:{width:+w,height:+h}}); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>m.type()=='error'&&console.log(m.text()));
+ await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.evaluate(([w,h,a])=>init('scene.json',w,h,a),[+w,+h,+aa]);
+ for(let i=0;i<S.length;i++){ if(i%pn!=pi)continue; const s=S[i]; const u=await p.evaluate(s=>{draw(s.p,s.q,s.fov,s.f);return document.getElementById('c').toDataURL(s.name&&s.name.endsWith('.jpg')?'image/jpeg':'image/png',.95).split(',')[1];},s); fs.writeFileSync(path.join(out,s.name||String(i).padStart(5,'0')+'.png'),Buffer.from(u,'base64')); }
+ await b.close(); srv.close();})();

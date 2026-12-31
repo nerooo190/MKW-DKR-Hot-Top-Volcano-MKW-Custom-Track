@@ -1,0 +1,16 @@
+<wiidisc version="1">
+  <id game="RMC"/>
+  <options>
+    <section name="DKR Hot Top Volcano">
+      <option name="Strecke (Daisy Circuit)">
+        <choice name="An"><patch id="hottop"/></choice>
+      </option>
+    </section>
+  </options>
+  <patch id="hottop">
+    <file disc="/Race/Course/senior_course.szs" external="/HotTopVolcano/senior_course.szs"/>
+    <file disc="/Race/Course/senior_course_d.szs" external="/HotTopVolcano/senior_course.szs"/>
+    <file disc="/sound/strm/n_Daisy32_n.brstm" external="/HotTopVolcano/n_Daisy32_n.brstm"/>
+    <file disc="/sound/strm/n_Daisy32_f.brstm" external="/HotTopVolcano/n_Daisy32_f.brstm"/>
+  </patch>
+</wiidisc>

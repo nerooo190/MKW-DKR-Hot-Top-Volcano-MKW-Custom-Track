@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}</style><canvas id=c></canvas>
+<script src="three.js"></script><script>
+let R,scene,sky,cam,D,BN={},MT=[],XL=[];
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function ev(k,f){ if(!Array.isArray(k))return k; if(f<=k[0][0])return k[0][1]; for(let i=1;i<k.length;i++)if(f<=k[i][0]){const[a,v,t]=k[i-1],[b,w,u]=k[i],d=b-a,s=(f-a)/d,s2=s*s,s3=s2*s;return v*(2*s3-3*s2+1)+w*(3*s2-2*s3)+d*(t*(s3-2*s2+s)+u*(s3-s2));} return k[k.length-1][1]; }
+async function init(url,w,h,aa){
+  D=await (await fetch(url)).json(); R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true}); R.setPixelRatio(aa); R.setSize(w,h); R.autoClear=false; R.outputColorSpace=THREE.LinearSRGBColorSpace; THREE.ColorManagement.enabled=false;
+  scene=new THREE.Scene(); sky=new THREE.Scene(); cam=new THREE.PerspectiveCamera(50,w/h,20,200000);
+  const tx={}; for(const n in D.tex){const im=new Image(); im.src='data:image/png;base64,'+D.tex[n]; await im.decode(); tx[n]=im;}
+  for(const m of D.mats){ const t=new THREE.Texture(tx[m.tex]); t.flipY=false; const W=[THREE.ClampToEdgeWrapping,THREE.RepeatWrapping,THREE.MirroredRepeatWrapping]; t.wrapS=W[m.wrap[0]]; t.wrapT=W[m.wrap[1]]; t.minFilter=m.minf==1?THREE.LinearFilter:THREE.LinearMipmapLinearFilter; t.generateMipmaps=m.minf!=1; t.anisotropy=2; t.needsUpdate=true;
+    MT.push({m,mat:new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:!!m.blend,depthWrite:!m.blend,uniforms:{t:{value:t},o:{value:new THREE.Vector2()},cut:{value:m.cut?0.5:-1}},vertexShader:'attribute vec3 col;varying vec3 c;varying vec2 u;uniform vec2 o;void main(){c=col;u=uv+o;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;uniform float cut;varying vec3 c;varying vec2 u;void main(){vec4 x=texture2D(t,u);if(x.a<cut)discard;gl_FragColor=vec4(x.rgb*c,x.a);}'})}); }
+  for(const s in D.bones){BN[s]=D.bones[s].map(b=>{const g=new THREE.Group();g.rotation.order='ZYX';g.position.set(...b.t);g.name=b.name;return g;}); D.bones[s].forEach((b,i)=>{(b.parent<0?(s=='sky:'?sky:scene):BN[s][b.parent]).add(BN[s][i]);});}
+  for(const o of D.objs){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b64(o.pos).buffer),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b64(o.uv).buffer),2)); g.setAttribute('col',new THREE.BufferAttribute(b64(o.col),3,true)); const e=new THREE.Mesh(g,MT[o.mat].mat); e.frustumCulled=true; BN[o.set][o.bone].add(e);}
+}
+function draw(p,q,fov,f){
+  for(const {m,mat} of MT){const s=D.srt[m.name]; if(s&&m.tex.startsWith('course:'))mat.uniforms.o.value.set(ev(s[0],f%D.srtFrames),ev(s[1],f%D.srtFrames));}
+  for(const g of BN['course:']){const c=D.chr[g.name]; if(c){const v=c.map(k=>ev(k,f%D.chrFrames)),r=Math.PI/180; g.rotation.set(v[0]*r,v[1]*r,v[2]*r,'ZYX'); g.position.set(v[3],v[4],v[5]);}}
+  cam.fov=fov; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...q); sky.position.set(...p); R.clear(); R.render(sky,cam); R.clearDepth(); R.render(scene,cam);
+}
+</script>
