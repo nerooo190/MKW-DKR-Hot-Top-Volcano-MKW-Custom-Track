@@ -35,7 +35,7 @@ Enthalten: Kollision, 10 KI-Routengruppen mit drei Gabelungen, 62 Checkpoints, 4
 Animationen (Lava, Fontänen, Boosts, Dinosaurier, Flugsaurier).
 
 **Geprüft:** `wszst CHECK` ohne Warnungen; `tools/validate.py` kontrolliert an der fertigen Datei Boden und Wände entlang aller KI-Routen,
-Itemboxen, Startplätze, Respawns, Checkpoints und simulierte Sprünge. **Nicht geprüft:** ein Lauf im Spiel selbst.
+Itemboxen, Startplätze, Respawns, Checkpoints und simulierte Sprünge. Im Spiel getestet: Die Strecke läuft gut.
 
 Die Vorschau ist aus der fertigen SZS gerendert, nicht im Spiel aufgenommen. Itemboxen und Karts sind darin nicht zu sehen.
 
